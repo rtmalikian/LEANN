@@ -194,3 +194,23 @@ def test_strings_with_underscores_keep_lexical_ordering():
     # Against a number, like any other string that is not a number.
     assert _matches({"section": "1_12"}, {"section": {"<": 50}})
     assert _matches({"section": "1_12"}, {"section": {"<": 50.5}})
+
+
+def test_boolean_strings_are_read_as_booleans():
+    # Metadata often arrives as strings (JSONL/frontmatter): "false" must
+    # not pass is_true just because a non-empty string is truthy.
+    for spelling in ("false", "False", " FALSE ", "no", "0"):
+        assert not _matches({"is_published": spelling}, {"is_published": {"is_true": True}})
+        assert _matches({"is_published": spelling}, {"is_published": {"is_false": True}})
+    for spelling in ("true", "True", " TRUE ", "yes", "1"):
+        assert _matches({"is_published": spelling}, {"is_published": {"is_true": True}})
+        assert not _matches({"is_published": spelling}, {"is_published": {"is_false": True}})
+
+
+def test_boolean_operators_keep_plain_truthiness_for_other_values():
+    assert _matches({"is_published": True}, {"is_published": {"is_true": True}})
+    assert _matches({"is_published": False}, {"is_published": {"is_false": True}})
+    assert _matches({"is_published": "draft"}, {"is_published": {"is_true": True}})
+    assert _matches({"is_published": ""}, {"is_published": {"is_false": True}})
+    assert _matches({"count": 0}, {"count": {"is_false": True}})
+    assert _matches({"count": 2}, {"count": {"is_true": True}})

@@ -215,11 +215,31 @@ class MetadataFilterEngine:
     # Boolean operators
     def _is_true(self, field_value: Any, expected_value: Any) -> bool:
         """Check if field value is truthy."""
-        return bool(field_value)
+        return self._truthiness(field_value)
 
     def _is_false(self, field_value: Any, expected_value: Any) -> bool:
         """Check if field value is falsy."""
-        return not bool(field_value)
+        return not self._truthiness(field_value)
+
+    @staticmethod
+    def _truthiness(field_value: Any) -> bool:
+        """
+        Truthiness consistent with how metadata values arrive.
+
+        Metadata values often arrive as strings (JSONL/frontmatter), and
+        the comparison operators already read numeric strings numerically
+        (see _values_equal). Plain bool() would call the string "false"
+        truthy, so a draft stored as is_published: "false" passes is_true
+        and is excluded by is_false. Recognised boolean spellings are read
+        as booleans; any other value keeps plain Python truthiness.
+        """
+        if isinstance(field_value, str):
+            normalized = field_value.strip().lower()
+            if normalized in ("true", "yes", "1"):
+                return True
+            if normalized in ("false", "no", "0"):
+                return False
+        return bool(field_value)
 
     # Helper methods
     def _numeric_compare(self, field_value: Any, expected_value: Any, compare_func) -> bool:
